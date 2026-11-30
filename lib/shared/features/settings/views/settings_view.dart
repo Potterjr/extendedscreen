@@ -48,6 +48,27 @@ class SettingsView extends GetView<SettingsController> {
                     onChanged: (i) => controller.setMode(
                         i == 0 ? DisplayMode.extend : DisplayMode.mirror),
                   )),
+              const Divider(height: 1, color: Colors.white12),
+              // macOS can keep an auto-hidden Dock's height reserved after a
+              // virtual display is added: restarting the Dock clears it.
+              Obx(() => _ActionRow(
+                    key: const ValueKey('settings/restart-dock'),
+                    label: 'settings_restart_dock'.tr,
+                    description: controller.dockRestarting.value
+                        ? 'settings_restart_dock_running'.tr
+                        : 'settings_restart_dock_desc'.tr,
+                    icon: Icons.dock,
+                    onTap: controller.restartDock,
+                  )),
+              const Divider(height: 1, color: Colors.white12),
+              Obx(() => _ToggleRow(
+                    key: const ValueKey('settings/restart-dock-after-display'),
+                    label: 'settings_restart_dock_auto'.tr,
+                    description: 'settings_restart_dock_auto_desc'.tr,
+                    value: controller.restartDockAfterDisplay.value,
+                    onChanged: (_) =>
+                        controller.toggleRestartDockAfterDisplay(),
+                  )),
             ]),
             const SizedBox(height: 16),
             _SectionHeader('settings_section_input'.tr),
@@ -518,6 +539,7 @@ class _ActionRow extends StatelessWidget {
   final VoidCallback onTap;
 
   const _ActionRow({
+    super.key,
     required this.label,
     required this.description,
     required this.icon,

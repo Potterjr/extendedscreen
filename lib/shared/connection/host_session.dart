@@ -2141,6 +2141,11 @@ class VirtualDisplays {
   /// queued operation; the hub queues the round from a timer all the same.
   void Function(HostSession session)? onMirrorRepairNeeded;
 
+  /// The hub's: a session's capture has started on a virtual display it
+  /// made (Extend, not fallen back), in a round or not. Called from inside
+  /// the queued start, so it must not run anything on the media queue.
+  void Function()? onDisplayStarted;
+
   /// The hub's ordered rebuild is making the displays again: what it makes
   /// is the fix, not a change to fix.
   bool rebuilding = false;
@@ -2169,6 +2174,7 @@ class VirtualDisplays {
   void adding(HostSession session) {
     final crowded = sharedWith(session);
     _holders.add(session);
+    _making.add(session);
     if (crowded && !rebuilding) {
       _due.add(session);
     } else {
@@ -2180,20 +2186,36 @@ class VirtualDisplays {
   /// ordered rebuild if that display was made beside another. Called from
   /// inside the queued start, so the round runs after it.
   void started(HostSession session) {
+    _making.remove(session);
     if (_due.remove(session)) onRebuildNeeded?.call();
+    if (_holders.contains(session)) onDisplayStarted?.call();
   }
 
   /// [session]'s start did not get its capture going on its own display
   /// (the encoder refused it, it was cancelled, or it fell back): it asks
   /// for no round.
-  void startFailed(HostSession session) => _due.remove(session);
+  void startFailed(HostSession session) {
+    _making.remove(session);
+    _due.remove(session);
+  }
 
   /// [session]'s virtual display is gone (removed, never made, or released
   /// by the plugin when Extend fell back to the main display).
   void removed(HostSession session) {
     _holders.remove(session);
+    _making.remove(session);
     _due.remove(session);
   }
+
+  // Sessions between [adding] and [started], [startFailed] or [removed]:
+  // their display is being made (or its capture started), so the display
+  // set is still changing.
+  final _making = <HostSession>{};
+
+  /// Whether some session's display is still being made. The hub's opt-in
+  /// Dock restart waits for it, so one burst of additions restarts the Dock
+  /// once, after the last display has settled.
+  bool get making => _making.isNotEmpty;
 
   /// Whether [session]'s running capture is made again anyway: by the round
   /// its own start is about to ask for, or by one asked for or under way

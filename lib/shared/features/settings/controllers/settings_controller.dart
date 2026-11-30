@@ -8,6 +8,7 @@ import 'package:extendedscreen/shared/connection/host_connection_manager.dart';
 import 'package:extendedscreen/shared/models/client_panel.dart';
 import 'package:extendedscreen/shared/models/display_config_model.dart';
 import 'package:extendedscreen/shared/models/link_type.dart';
+import 'package:extendedscreen/shared/platform/dock_restart.dart';
 import 'package:extendedscreen/shared/platform/windows_app.dart';
 import 'package:extendedscreen/shared/platform/permissions_channel.dart';
 import 'package:extendedscreen/shared/services/settings_service.dart';
@@ -97,6 +98,14 @@ class SettingsController extends GetxController {
   RxBool get showHudOverlay => _settings.showHudOverlay;
   RxBool get keepMacCursor => _settings.keepMacCursor;
   RxBool get iphoneLiveDrag => _settings.iphoneLiveDrag;
+  RxBool get restartDockAfterDisplay => _settings.restartDockAfterDisplay;
+
+  /// Host: whether a Dock restart runs (the button shows it); false
+  /// without the helper.
+  RxBool get dockRestarting => Get.isRegistered<DockRestart>()
+      ? Get.find<DockRestart>().busy
+      : _noDockRestart;
+  final _noDockRestart = false.obs;
 
   /// Active UI language code ('en' / 'th') and its setter for the picker.
   RxString get localeCode => _settings.localeCode;
@@ -408,4 +417,23 @@ class SettingsController extends GetxController {
   /// iPhone's window reads it at each pointer-down.
   void toggleIphoneLiveDrag() =>
       _settings.setIphoneLiveDrag(!iphoneLiveDrag.value);
+
+  /// Saved only: the hub reads it each time a display is added.
+  void toggleRestartDockAfterDisplay() => _settings
+      .setRestartDockAfterDisplay(!restartDockAfterDisplay.value);
+
+  /// Settings' "Fix window sizes": restarts the Dock and says how it went.
+  /// A press while one runs does nothing.
+  Future<void> restartDock() async {
+    if (!Get.isRegistered<DockRestart>()) return;
+    final result = await Get.find<DockRestart>().restart();
+    if (result == DockRestartResult.busy) return;
+    final ok = result == DockRestartResult.restarted;
+    Get.snackbar(
+      'settings_restart_dock'.tr,
+      (ok ? 'settings_restart_dock_done' : 'settings_restart_dock_failed').tr,
+      snackPosition: SnackPosition.BOTTOM,
+      margin: const EdgeInsets.all(16),
+    );
+  }
 }

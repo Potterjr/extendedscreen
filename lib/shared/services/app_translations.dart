@@ -365,6 +365,21 @@ class AppTranslations extends Translations {
     'ios_delivery_notBooted': 'The simulator is not booted',
     'settings_ios_simulator': 'Simulator',
 
+    // ── Settings: Dock restart (host) ───────────────────────────────────
+    'settings_restart_dock': 'Fix window sizes (restart the Dock)',
+    'settings_restart_dock_desc':
+        'If Fill or zoom leaves a gap at the bottom of the screen after a '
+            'tablet connects, restart the Dock, then fill the window again.',
+    'settings_restart_dock_running': 'Restarting the Dock…',
+    'settings_restart_dock_done':
+        'The Dock restarted. Fill the window again.',
+    'settings_restart_dock_failed': 'The Dock could not be restarted.',
+    'settings_restart_dock_auto':
+        "Restart the Dock after a tablet's display is added",
+    'settings_restart_dock_auto_desc':
+        'Once, about 2 s after the last display is added. The Dock blinks '
+            'for a moment.',
+
     // ── Settings: Wi-Fi pairing (host) ──────────────────────────────────
     'settings_wifi_reset': 'Reset Wi-Fi pairing',
     'settings_wifi_reset_desc':
@@ -828,6 +843,19 @@ class AppTranslations extends Translations {
     'ios_delivery_notInstalled': 'ยังไม่ได้ติดตั้งแอปบนซิมูเลเตอร์',
     'ios_delivery_notBooted': 'ซิมูเลเตอร์ยังไม่ได้บูต',
     'settings_ios_simulator': 'ซิมูเลเตอร์',
+
+    // ── Settings: Dock restart (host) ───────────────────────────────────
+    'settings_restart_dock': 'แก้ขนาดหน้าต่าง (รีสตาร์ต Dock)',
+    'settings_restart_dock_desc':
+        'ถ้าขยายหน้าต่างเต็มจอแล้วเหลือช่องว่างด้านล่างหลังแท็บเล็ตเชื่อมต่อ '
+            'ให้รีสตาร์ต Dock แล้วขยายหน้าต่างอีกครั้ง',
+    'settings_restart_dock_running': 'กำลังรีสตาร์ต Dock…',
+    'settings_restart_dock_done': 'รีสตาร์ต Dock แล้ว ขยายหน้าต่างอีกครั้ง',
+    'settings_restart_dock_failed': 'รีสตาร์ต Dock ไม่สำเร็จ',
+    'settings_restart_dock_auto':
+        'รีสตาร์ต Dock หลังเพิ่มจอของแท็บเล็ต',
+    'settings_restart_dock_auto_desc':
+        'ครั้งเดียว ประมาณ 2 วินาทีหลังเพิ่มจอสุดท้าย Dock จะกะพริบครู่หนึ่ง',
 
     // ── Settings: Wi-Fi pairing (host) ──────────────────────────────────
     'settings_wifi_reset': 'รีเซ็ตการจับคู่ Wi-Fi',

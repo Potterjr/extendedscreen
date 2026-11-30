@@ -49,6 +49,7 @@ class SettingsService extends GetxService {
   static const _keyHudOverlay = 'hud_overlay';
   static const _keyKeepMacCursor = 'keep_mac_cursor';
   static const _keyIphoneLiveDrag = 'iphone_live_drag';
+  static const _keyRestartDockAfterDisplay = 'restart_dock_after_display';
   // Where a single tablet's screen-off choice used to live, before it was
   // kept per tablet. Read once, by [_migrateToPerTablet], then removed.
   static const _keyTabletScreenOff = 'tablet_screen_off';
@@ -77,6 +78,10 @@ class SettingsService extends GetxService {
   // segments while the button is held (`seg`); off, it is replayed once let
   // go, as before (IphoneRemoteController).
   final iphoneLiveDrag = true.obs;
+  // Host only, off by default: the hub restarts the Dock once, ~2 s after
+  // the last virtual display a session made (DockRestart), so macOS stops
+  // reserving an auto-hidden Dock's height. Saved with no reconnect.
+  final restartDockAfterDisplay = false.obs;
   // Reactive mirror of the active codec so UI (e.g. the home card) updates live.
   final codecRx = CodecType.h264.obs;
   // Reactive UI language code ('en' / 'th'); drives the language picker.
@@ -124,6 +129,8 @@ class SettingsService extends GetxService {
     showHudOverlay.value = _prefs.getBool(_keyHudOverlay) ?? true;
     keepMacCursor.value = _prefs.getBool(_keyKeepMacCursor) ?? true;
     iphoneLiveDrag.value = _prefs.getBool(_keyIphoneLiveDrag) ?? true;
+    restartDockAfterDisplay.value =
+        _prefs.getBool(_keyRestartDockAfterDisplay) ?? false;
     codecRx.value = switch (_prefs.getString(_keyCodec)) {
       'h265' => CodecType.h265,
       'h264' => CodecType.h264,
@@ -781,6 +788,11 @@ class SettingsService extends GetxService {
   Future<void> setKeepMacCursor(bool v) {
     keepMacCursor.value = v;
     return _prefs.setBool(_keyKeepMacCursor, v);
+  }
+
+  Future<void> setRestartDockAfterDisplay(bool v) {
+    restartDockAfterDisplay.value = v;
+    return _prefs.setBool(_keyRestartDockAfterDisplay, v);
   }
 
   Future<void> setIphoneLiveDrag(bool v) {

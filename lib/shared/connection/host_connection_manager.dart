@@ -18,6 +18,7 @@ import 'package:extendedscreen/shared/models/display_config_model.dart';
 import 'package:extendedscreen/shared/models/link_type.dart';
 import 'package:extendedscreen/shared/models/session_choice.dart';
 import 'package:extendedscreen/shared/models/session_mode.dart';
+import 'package:extendedscreen/shared/platform/dock_restart.dart';
 import 'package:extendedscreen/shared/platform/permissions_channel.dart';
 import 'package:extendedscreen/shared/services/settings_service.dart';
 import 'package:extendedscreen/modules/extended_screen/host/screen_capture_channel.dart';
@@ -51,6 +52,9 @@ class HostConnectionManager extends BaseConnectionManager {
   /// before what it encodes counts as proven ([EncodeBudget.raiseCapacity]),
   /// and [probeTimeout] (tests) how long a probe waits for its session's
   /// encoder to climb to the rung it was given ([EncodeBudget.startProbe]).
+  /// [dockRestart] (tests; else the registered [DockRestart]) restarts the
+  /// Dock [dockRestartDelay] after the last virtual display a session made,
+  /// while [SettingsService.restartDockAfterDisplay] is on.
   HostConnectionManager({
     SocketService? socket,
     super.port,
@@ -59,7 +63,11 @@ class HostConnectionManager extends BaseConnectionManager {
     Future<bool> Function()? hostGranted,
     Duration capacityWindow = const Duration(seconds: 10),
     Duration probeTimeout = const Duration(seconds: 60),
+    DockRestart? dockRestart,
+    Duration dockRestartDelay = const Duration(seconds: 2),
   })  : _injectedSocket = socket,
+        _dockRestart = dockRestart,
+        _dockRestartDelay = dockRestartDelay,
         _adb = adb ?? Get.find<AdbService>(),
         _pollInterval = devicePollInterval,
         _hostGranted = hostGranted ?? PermissionsChannel().hostGranted,
@@ -87,6 +95,7 @@ class HostConnectionManager extends BaseConnectionManager {
     displays.onMirrorRepairNeeded = _mirrorNeedsRepair;
     displays.coveredByRound = _roundWillRestart;
     displays.downForRound = _roundHasDisplaysDown;
+    displays.onDisplayStarted = _displayAdded;
     budget.addListener(_encoderStateChanged);
     _routeNativeCallbacks();
     hostInfoReady = _loadHostInfo();
@@ -168,6 +177,42 @@ class HostConnectionManager extends BaseConnectionManager {
 
   final Duration _capacityWindow;
   Timer? _capacityTimer;
+
+  // The opt-in Dock restart ([SettingsService.restartDockAfterDisplay]):
+  // after a virtual display is added macOS can keep reserving an
+  // auto-hidden Dock's height on the main display. Every display a session's
+  // capture started on (a join, a retry, a display or wake round's) re-arms
+  // one timer, so tablets joining together and the rounds that follow make
+  // one restart, [_dockRestartDelay] after the last; one that fires while a
+  // rebuild round runs waits that long again.
+  final DockRestart? _dockRestart;
+  final Duration _dockRestartDelay;
+  Timer? _dockTimer;
+
+  /// Test hook: a Dock restart is waiting for its delay.
+  @visibleForTesting
+  bool get dockRestartPending => _dockTimer?.isActive ?? false;
+
+  void _displayAdded() {
+    if (!settings.restartDockAfterDisplay.value) return;
+    _dockTimer?.cancel();
+    _dockTimer = Timer(_dockRestartDelay, _dockTimerFired);
+  }
+
+  void _dockTimerFired() {
+    _dockTimer = null;
+    if (!settings.restartDockAfterDisplay.value) return;
+    if (_rebuilding ||
+        displays.rebuilding ||
+        displays.making ||
+        _displayRoundAsked) {
+      _dockTimer = Timer(_dockRestartDelay, _dockTimerFired);
+      return;
+    }
+    final dock = _dockRestart ??
+        (Get.isRegistered<DockRestart>() ? Get.find<DockRestart>() : null);
+    if (dock != null) unawaited(dock.restart());
+  }
 
   // What each adapting session's encoder reported in the window under way
   // ([ScreenCaptureChannel.onEncoderStats]), by native id.
@@ -1680,6 +1725,8 @@ class HostConnectionManager extends BaseConnectionManager {
     _lookAgain?.cancel();
     _capacityTimer?.cancel();
     _capacityTimer = null;
+    _dockTimer?.cancel();
+    _dockTimer = null;
     _clearProbe();
     budget.removeListener(_encoderStateChanged);
     _sessionsWorker.dispose();

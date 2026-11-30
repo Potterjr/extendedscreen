@@ -24,6 +24,7 @@ import 'package:extendedscreen/modules/extended_screen/client/video_decoder_chan
 import 'package:extendedscreen/modules/remote_screen/client/android_capture_channel.dart';
 import 'package:extendedscreen/shared/platform/battery_channel.dart';
 import 'package:extendedscreen/shared/platform/ios_app.dart';
+import 'package:extendedscreen/shared/platform/dock_restart.dart';
 import 'package:extendedscreen/shared/platform/ios_device_service.dart';
 import 'package:extendedscreen/shared/platform/wifi_pairing_channel.dart';
 import 'package:extendedscreen/shared/platform/windows_app.dart';
@@ -70,6 +71,9 @@ class InitialBinding extends Bindings {
       // app's container). Inert until called; in the P0 spike only the
       // debug-only iPhones list in Settings calls it.
       Get.put(IosDeviceService(), permanent: true);
+      // `killall Dock`, for Settings' button and the hub's opt-in restart
+      // after a virtual display is added.
+      Get.put(DockRestart(), permanent: true);
       // An iPhone or iPad over USB: its screen (AVFoundation) and touches
       // (the TouchRunner over usbmuxd). Inert until its view opens.
       Get.put(IosScreenChannel(), permanent: true);
